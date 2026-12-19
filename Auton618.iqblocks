@@ -1,0 +1,395 @@
+#region VEXcode Generated Robot Configuration
+from vex import *
+import urandom
+import math
+
+# Brain should be defined by default
+brain=Brain()
+
+# Robot configuration code
+brain_inertial = Inertial()
+controller = Controller()
+Left_Differential = Motor(Ports.PORT6, False)
+Right_Differential = Motor(Ports.PORT7, True)
+pneumatic_10 = Pneumatic(Ports.PORT10)
+left_drive_motor_a = Motor(Ports.PORT2, False)
+left_drive_motor_b = Motor(Ports.PORT3, False)
+left_drive = MotorGroup(left_drive_motor_a, left_drive_motor_b)
+right_drive_motor_a = Motor(Ports.PORT9, True)
+right_drive_motor_b = Motor(Ports.PORT8, True)
+right_drive = MotorGroup(right_drive_motor_a, right_drive_motor_b)
+
+
+
+# generating and setting random seed
+def initializeRandomSeed():
+    wait(100, MSEC)
+    xaxis = brain_inertial.acceleration(XAXIS) * 1000
+    yaxis = brain_inertial.acceleration(YAXIS) * 1000
+    zaxis = brain_inertial.acceleration(ZAXIS) * 1000
+    systemTime = brain.timer.system() * 100
+    urandom.seed(int(xaxis + yaxis + zaxis + systemTime)) 
+    
+# Initialize random seed 
+initializeRandomSeed()
+
+#endregion VEXcode Generated Robot Configuration
+
+# ------------------------------------------
+# 
+# 	Project:      VEXcode Project
+# 	Author:       E
+# 	Created:      Dec 40 1995
+# 	Description:  VEXcode IQ Python Project
+# 
+# ------------------------------------------
+
+# Library imports
+from vex import *
+
+# Begin project code
+screen_precision = 0
+console_precision = 0
+level4 = False
+claw_closed = False
+diff_in_motion = False
+intake = Event()
+#intake_vertical = Event()
+myVariable = 0
+Drive_Error = 0
+Drive_Speed = 0
+Drive_error_Buildup = 0
+Turn_error = 0
+Turn_error_speed = 0
+Turn_error_buildup = 0
+drive_eror_tolerence = 0
+turn_eror_tolerence = 0
+current_position = 0
+spins = 0
+prev_degree = 0
+Integral_limit = 0
+base_L_speed = 0
+base_R_speed = 0
+def shoot_and_pullback():
+    global level4, claw_closed, diff_in_motion, my_event, shoot_pullback, intake, myVariable, Drive_Error, Drive_Speed, Drive_error_Buildup, Turn_error, Turn_error_speed, Turn_error_buildup, drive_eror_tolerence, turn_eror_tolerence, current_position, spins, prev_degree, Integral_limit, screen_precision, console_precision
+    #Left_Differential.spin(FORWARD)
+    #Right_Differential.spin(FORWARD)
+    #wait(0.5,SECONDS)
+    Left_Differential.spin(REVERSE)
+    Right_Differential.spin(FORWARD)
+    wait(0.35, SECONDS)
+    Left_Differential.stop()
+    Right_Differential.stop()
+    Left_Differential.spin(FORWARD)
+    Right_Differential.spin(REVERSE)
+    wait(0.4, SECONDS)
+    while not (math.fabs(Right_Differential.velocity(PERCENT)) + math.fabs(Right_Differential.velocity(PERCENT))) / 2 < 2:
+        wait(20, MSEC)
+    Left_Differential.stop()
+    Right_Differential.stop()
+
+def start():
+    global level4, claw_closed, diff_in_motion, my_event, shoot_pullback, intake, myVariable, Drive_Error, Drive_Speed, Drive_error_Buildup, Turn_error, Turn_error_speed, Turn_error_buildup, drive_eror_tolerence, turn_eror_tolerence, current_position, spins, prev_degree, Integral_limit, screen_precision, console_precision
+    left_drive.set_position(0, DEGREES)
+    right_drive.set_position(0, DEGREES)
+    Left_Differential.set_velocity(100, PERCENT)
+    Left_Differential.set_max_torque(100, PERCENT)
+    Left_Differential.set_stopping(BRAKE)
+    Right_Differential.set_stopping(BRAKE)
+    Right_Differential.set_velocity(100, PERCENT)
+    Right_Differential.set_max_torque(100, PERCENT)
+    Right_Differential.set_stopping(HOLD)
+    shoot_and_pullback()
+    pneumatic_10.retract(CYLINDER2)
+    pneumatic_10.pump_off()
+    drive_eror_tolerence = 5
+    turn_eror_tolerence = 1
+    Left_Differential.stop()
+    Right_Differential.stop()
+    brain_inertial.calibrate()
+    while brain_inertial.is_calibrating():
+        sleep(50)
+    wait(1, SECONDS)
+    pneumatic_10.pump_on()
+    diff_in_motion = False
+    level4 = True
+    pneumatic_10.retract(CYLINDER2)
+    claw_closed = False
+    pneumatic_10.extend(CYLINDER1)
+    brain.play_sound(SoundType.TADA)
+    while not brain.buttonCheck.pressing():
+        wait(20, MSEC)
+
+def Intake():
+    global level4, claw_closed, diff_in_motion, my_event, shoot_pullback, intake, myVariable, Drive_Error, Drive_Speed, Drive_error_Buildup, Turn_error, Turn_error_speed, Turn_error_buildup, drive_eror_tolerence, turn_eror_tolerence, current_position, spins, prev_degree, Integral_limit, screen_precision, console_precision
+    pneumatic_10.extend(CYLINDER1)
+    wait(0.1, SECONDS)
+    Left_Differential.spin(REVERSE)
+    Right_Differential.spin(REVERSE)
+    wait(0.5, SECONDS)
+    while not ((math.fabs(Right_Differential.velocity(PERCENT)) + math.fabs(Right_Differential.velocity(PERCENT))) / 2 > 30 or (math.fabs(Right_Differential.velocity(PERCENT)) + math.fabs(Right_Differential.velocity(PERCENT))) / 2 < 2):
+        wait(20, MSEC)
+    pneumatic_10.retract(CYLINDER1)
+    wait(0.3, SECONDS)
+    Left_Differential.spin(FORWARD)
+    Right_Differential.spin(FORWARD)
+
+def PID_Turn_Target_Timeout_Kp_Turn_Ki_Turn_Kd_Turn_Int_limit(PID_Turn_Target_Timeout_Kp_Turn_Ki_Turn_Kd_Turn_Int_limit__Target, PID_Turn_Target_Timeout_Kp_Turn_Ki_Turn_Kd_Turn_Int_limit__Timeout, PID_Turn_Target_Timeout_Kp_Turn_Ki_Turn_Kd_Turn_Int_limit__Kp_Turn, PID_Turn_Target_Timeout_Kp_Turn_Ki_Turn_Kd_Turn_Int_limit__Ki_Turn, PID_Turn_Target_Timeout_Kp_Turn_Ki_Turn_Kd_Turn_Int_limit__Kd_Turn, PID_Turn_Target_Timeout_Kp_Turn_Ki_Turn_Kd_Turn_Int_limit__Int_limit):
+    global level4, claw_closed, diff_in_motion, my_event, shoot_pullback, intake, myVariable, Drive_Error, Drive_Speed, Drive_error_Buildup, Turn_error, Turn_error_speed, Turn_error_buildup, drive_eror_tolerence, turn_eror_tolerence, current_position, spins, prev_degree, Integral_limit, screen_precision, console_precision
+    Turn_error = PID_Turn_Target_Timeout_Kp_Turn_Ki_Turn_Kd_Turn_Int_limit__Target - brain_inertial.rotation()
+    Turn_error_buildup = 0
+    brain.timer.clear()
+    while (math.fabs(Turn_error) > turn_eror_tolerence and brain.timer.time(SECONDS) < PID_Turn_Target_Timeout_Kp_Turn_Ki_Turn_Kd_Turn_Int_limit__Timeout):
+        Turn_error = PID_Turn_Target_Timeout_Kp_Turn_Ki_Turn_Kd_Turn_Int_limit__Target - brain_inertial.rotation()
+        if math.fabs(Turn_error) < 13:
+            Turn_error_buildup = Turn_error_buildup + Turn_error
+        left_drive.set_velocity((Turn_error * PID_Turn_Target_Timeout_Kp_Turn_Ki_Turn_Kd_Turn_Int_limit__Kp_Turn + Turn_error_buildup * PID_Turn_Target_Timeout_Kp_Turn_Ki_Turn_Kd_Turn_Int_limit__Ki_Turn), PERCENT)
+        right_drive.set_velocity((Turn_error * PID_Turn_Target_Timeout_Kp_Turn_Ki_Turn_Kd_Turn_Int_limit__Kp_Turn + Turn_error_buildup * PID_Turn_Target_Timeout_Kp_Turn_Ki_Turn_Kd_Turn_Int_limit__Ki_Turn), PERCENT)
+        left_drive.spin(REVERSE)
+        right_drive.spin(FORWARD)
+        wait(20, MSEC)
+    left_drive.stop()
+    right_drive.stop()
+
+def start_position():
+    global level4, claw_closed, diff_in_motion, my_event, shoot_pullback, intake, myVariable, Drive_Error, Drive_Speed, Drive_error_Buildup, Turn_error, Turn_error_speed, Turn_error_buildup, drive_eror_tolerence, turn_eror_tolerence, current_position, spins, prev_degree, Integral_limit, screen_precision, console_precision
+    wait(0.5, SECONDS)
+    pneumatic_10.retract(CYLINDER1)
+    left_drive.set_velocity(20, PERCENT)
+    right_drive.set_velocity(20, PERCENT)
+    Left_Differential.spin(REVERSE) 
+    Right_Differential.spin(REVERSE)
+    while not (math.fabs(Right_Differential.velocity(PERCENT)) + math.fabs(Right_Differential.velocity(PERCENT))) / 2 < 50:
+        wait(20, MSEC)
+    Left_Differential.set_stopping(HOLD)
+    Right_Differential.set_stopping(HOLD)
+    Left_Differential.stop()
+    Right_Differential.stop()
+    wait(0.5, SECONDS)
+    left_drive.set_velocity(100, PERCENT)
+    right_drive.set_velocity(100, PERCENT)
+
+def PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Distance, PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Angle, PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Kp_Drive, PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Ki_Drive, PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Kd_Drive, PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Kp_TurnDrive, PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Ki_Turn_Drive, PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Timeout, PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Max_L_Speed, PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Max_R_Speed):
+    global level4, claw_closed, diff_in_motion, my_event, shoot_pullback, intake, myVariable, Drive_Error, Drive_Speed, Drive_error_Buildup, Turn_error, Turn_error_speed, Turn_error_buildup, drive_eror_tolerence, turn_eror_tolerence, current_position, spins, prev_degree, Integral_limit, screen_precision, console_precision, base_L_speed, base_R_speed
+    left_drive.set_position(0, DEGREES)
+    right_drive.set_position(0, DEGREES)
+    
+    #spins = 0
+    Drive_Error = PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Distance
+    Turn_error = PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Angle - brain_inertial.rotation()
+    prev_degree = (left_drive.position(DEGREES) + right_drive.position(DEGREES)) / 2
+    Drive_error_Buildup = 0
+    current_position = 0
+    Drive_Speed = 0
+    Delta_distance = 0
+
+    Turn_error_buildup = 0
+    Turn_error_speed = 0
+
+    Lateral_error_buildup = 0 #modify lateral error when driving
+    Kp_Lateral = 0.01 
+    Max_Lateral_Correction = 0.5
+    Lateral_turn_speed = 0
+    
+    prev_rotation = brain_inertial.rotation()
+    current_rotation = prev_rotation
+    average_rotation = (prev_rotation + current_rotation)/2
+    brain.timer.clear()
+    while (math.fabs(Drive_Error) > drive_eror_tolerence and brain.timer.time(SECONDS) < PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Timeout):
+        current_position = (left_drive.position(DEGREES) + right_drive.position(DEGREES)) / 2
+        Delta_distance = current_position - prev_degree
+        prev_degree = current_position
+
+        current_rotation = brain_inertial.rotation()
+        average_rotation = (prev_rotation + current_rotation)/2
+        prev_rotation = current_rotation
+        Lateral_error_buildup += (Delta_distance * \
+            math.sin(math.radians(PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Angle - average_rotation)))
+        Lateral_turn_speed = Lateral_error_buildup * Kp_Lateral
+        Lateral_turn_speed = max(-Max_Lateral_Correction, \
+                            min(Max_Lateral_Correction, Lateral_turn_speed))
+
+        Turn_error = PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Angle - current_rotation
+        if PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Ki_Turn_Drive > 0:
+            if Turn_error_buildup * Turn_error < 0:
+                Turn_error_buildup = 0   #opposite Turn error direction
+            if math.fabs(Turn_error) < 13:
+                Turn_error_buildup = Turn_error_buildup + Turn_error * 0.5
+            else:
+                Turn_error_buildup = 0
+            Turn_error_buildup = max(-2/PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Ki_Turn_Drive, min(Turn_error_buildup, 2/PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Ki_Turn_Drive))
+        Turn_error_speed = Turn_error * PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Kp_TurnDrive + Turn_error_buildup * PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Ki_Turn_Drive
+        Turn_error_speed += Lateral_turn_speed
+        
+        Drive_Error = PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Distance - current_position
+        #prev_degree = (left_drive.position(DEGREES) + right_drive.position(DEGREES)) / 2
+        base_L_speed = Drive_Error * PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Kp_Drive
+        base_R_speed = Drive_Error * PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Kp_Drive
+        
+        base_L_speed = max(PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Max_L_Speed * (-1), 
+            min(PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Max_L_Speed, base_L_speed))
+        base_R_speed = max(PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Max_R_Speed * (-1), 
+            min(PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed__Max_R_Speed, base_R_speed))
+        
+        Drive_Speed = min(abs(base_L_speed), abs(base_R_speed))
+        Turn_error_speed = max(-Drive_Speed, min(Drive_Speed, Turn_error_speed))
+        left_drive.set_velocity((base_L_speed - Turn_error_speed), PERCENT)  #try to change B-T to B+T
+        right_drive.set_velocity((base_R_speed + Turn_error_speed), PERCENT)
+        
+        left_drive.spin(FORWARD)
+        right_drive.spin(FORWARD)
+        wait(20, MSEC)
+    left_drive.stop()
+    right_drive.stop()
+
+def bag_load_1_new():
+    global level4, claw_closed, diff_in_motion, my_event, shoot_pullback, intake, myVariable, Drive_Error, Drive_Speed, Drive_error_Buildup, Turn_error, Turn_error_speed, Turn_error_buildup, drive_eror_tolerence, turn_eror_tolerence, current_position, spins, prev_degree, Integral_limit, screen_precision, console_precision
+    PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(-700, 10, 0.5, 0, 0, 0.4, 0.0, 2, 80, 80)
+    intake.broadcast()
+    PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(710, -20, 0.5, 0, 0, 0.4, 0.0, 2, 90, 90)
+    wait(0.3, SECONDS)
+    shoot_and_pullback()
+
+def bag_load_1():
+    global level4, claw_closed, diff_in_motion, my_event, shoot_pullback, intake, myVariable, Drive_Error, Drive_Speed, Drive_error_Buildup, Turn_error, Turn_error_speed, Turn_error_buildup, drive_eror_tolerence, turn_eror_tolerence, current_position, spins, prev_degree, Integral_limit, screen_precision, console_precision
+    PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(-700, -120, 0.5, 0, 0, 0.4, 0.0, 2, 80, 80)
+    intake.broadcast()
+    PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(710, -70, 0.5, 0, 0, 0.4, 0.0, 2, 90, 90)
+    wait(0.3, SECONDS)
+    shoot_and_pullback()
+
+def bag_L4_1():
+    global level4, claw_closed, diff_in_motion, my_event, shoot_pullback, intake, myVariable, Drive_Error, Drive_Speed, Drive_error_Buildup, Turn_error, Turn_error_speed, Turn_error_buildup, drive_eror_tolerence, turn_eror_tolerence, current_position, spins, prev_degree, Integral_limit, screen_precision, console_precision
+    PID_Turn_Target_Timeout_Kp_Turn_Ki_Turn_Kd_Turn_Int_limit(-25, 1.5, 0.5, 0.02, 0, 0)
+    PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(240, -25, 0.5, 0, 0, 0.4, 0.0, 2, 30, 30) #try replace 260 with 220
+    brain.screen.set_cursor(2, 1)
+    Left_Differential.set_stopping(COAST)
+    Right_Differential.set_stopping(COAST)
+    brain.screen.print("VEXcode")
+    wait(0.5, SECONDS)
+    shoot_and_pullback()
+
+def bag_L4_2():
+    global level4, claw_closed, diff_in_motion, my_event, shoot_pullback, intake, myVariable, Drive_Error, Drive_Speed, Drive_error_Buildup, Turn_error, Turn_error_speed, Turn_error_buildup, drive_eror_tolerence, turn_eror_tolerence, current_position, spins, prev_degree, Integral_limit, screen_precision, console_precision
+    PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(-105, -25, 0.5, 0, 0, 0.4, 0.0, 2, 30, 30)
+    PID_Turn_Target_Timeout_Kp_Turn_Ki_Turn_Kd_Turn_Int_limit(-186, 2.5, 0.5, 0.02, 0, 0)
+    PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(-172, -186, 0.5, 0, 0, 0.4, 0.0, 2.5, 30, 30)
+    intake.broadcast()
+    PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(166, -186, 0.5, 0, 0, 0.4, 0.0, 2, 30, 30)
+    PID_Turn_Target_Timeout_Kp_Turn_Ki_Turn_Kd_Turn_Int_limit(-25, 2, 0.5, 0.02, 0, 0)
+    PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(115, -25, 0.5, 0, 0, 0.4, 0.0, 2, 30, 30)
+    shoot_and_pullback()
+
+def bag_L4_3():
+    global level4, claw_closed, diff_in_motion, my_event, shoot_pullback, intake, myVariable, Drive_Error, Drive_Speed, Drive_error_Buildup, Turn_error, Turn_error_speed, Turn_error_buildup, drive_eror_tolerence, turn_eror_tolerence, current_position, spins, prev_degree, Integral_limit, screen_precision, console_precision
+    PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(-105, -25, 0.5, 0, 0, 0.4, 0.0, 2, 30, 30)
+    PID_Turn_Target_Timeout_Kp_Turn_Ki_Turn_Kd_Turn_Int_limit(-152, 2.5, 0.5, 0.02, 0, 0)
+    PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(-208, -152, 0.5, 0, 0, 0.4, 0.0, 2.5, 30, 30)
+    intake.broadcast()
+    PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(202, -152, 0.5, 0, 0, 0.4, 0.0, 2, 30, 30)
+    PID_Turn_Target_Timeout_Kp_Turn_Ki_Turn_Kd_Turn_Int_limit(-25, 2, 0.5, 0.02, 0, 0)
+    PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(105, -25, 0.5, 0, 0, 0.4, 0.0, 2, 30, 30)
+    shoot_and_pullback()
+
+def bag_load_2():
+    global level4, claw_closed, diff_in_motion, my_event, shoot_pullback, intake, myVariable, Drive_Error, Drive_Speed, Drive_error_Buildup, Turn_error, Turn_error_speed, Turn_error_buildup, drive_eror_tolerence, turn_eror_tolerence, current_position, spins, prev_degree, Integral_limit, screen_precision, console_precision
+    pass
+
+def bag_0():
+    global level4, claw_closed, diff_in_motion, my_event, shoot_pullback, intake, myVariable, Drive_Error, Drive_Speed, Drive_error_Buildup, Turn_error, Turn_error_speed, Turn_error_buildup, drive_eror_tolerence, turn_eror_tolerence, current_position, spins, prev_degree, Integral_limit, screen_precision, console_precision
+    PID_Turn_Target_Timeout_Kp_Turn_Ki_Turn_Kd_Turn_Int_limit(1, 1.5, 0.5, 0.02, 1, 250)
+    PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(100, 0, 0.5, 0, 0, 0.4, 0.0, 2, 30, 30)
+    shoot_and_pullback()
+
+def bag_1_new():
+    global level4, claw_closed, diff_in_motion, my_event, shoot_pullback, intake, myVariable, Drive_Error, Drive_Speed, Drive_error_Buildup, Turn_error, Turn_error_speed, Turn_error_buildup, drive_eror_tolerence, turn_eror_tolerence, current_position, spins, prev_degree, Integral_limit, screen_precision, console_precision
+    PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(-100, 0, 0.5, 0, 0, 0.4, 0.0, 2, 50, 50)
+    PID_Turn_Target_Timeout_Kp_Turn_Ki_Turn_Kd_Turn_Int_limit(1, 1, 1, 1, 1, 1)
+    PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(-150, 0, 0.5, 0, 0, 0.4, 0.0, 2, 50, 50)
+    Intake()
+    PID_Turn_Target_Timeout_Kp_Turn_Ki_Turn_Kd_Turn_Int_limit(1, 1, 1, 1, 1, 1)
+    PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(340, 0, 0.5, 0, 0, 0.4, 0.0, 2, 75, 75)
+    wait(1, SECONDS)
+    shoot_and_pullback()
+
+def bag_1():
+    global level4, claw_closed, diff_in_motion, my_event, shoot_pullback, intake, myVariable, Drive_Error, Drive_Speed, Drive_error_Buildup, Turn_error, Turn_error_speed, Turn_error_buildup, drive_eror_tolerence, turn_eror_tolerence, current_position, spins, prev_degree, Integral_limit, screen_precision, console_precision
+    PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(-250, -120, 0.5, 0, 0, 0.4, 0.0, 2, 50, 50)
+    intake.broadcast()
+    PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(230, -80, 0.5, 0, 0, 0.4, 0.0, 2, 65, 65)
+    wait(1, SECONDS)
+    shoot_and_pullback()
+
+def bag_2():
+    global level4, claw_closed, diff_in_motion, my_event, shoot_pullback, intake, myVariable, Drive_Error, Drive_Speed, Drive_error_Buildup, Turn_error, Turn_error_speed, Turn_error_buildup, drive_eror_tolerence, turn_eror_tolerence, current_position, spins, prev_degree, Integral_limit, screen_precision, console_precision
+    PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(-450, -110, 0.5, 0, 0, 0.4, 0.0, 2, 60, 60)
+    intake.broadcast()
+    PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(450, -70, 0.5, 0, 0, 0.4, 0.0, 2, 70, 70)
+    wait(0.3, SECONDS)
+    shoot_and_pullback()
+
+def bag_3():
+    global level4, claw_closed, diff_in_motion, my_event, shoot_pullback, intake, myVariable, Drive_Error, Drive_Speed, Drive_error_Buildup, Turn_error, Turn_error_speed, Turn_error_buildup, drive_eror_tolerence, turn_eror_tolerence, current_position, spins, prev_degree, Integral_limit, screen_precision, console_precision
+    PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(-670, 100, 0.5, 0, 0, 0.4, 0.0, 2, 60, 60)
+    Intake()
+    PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(200, -110, 0.5, 0, 0, 0.4, 0.0, 2, 80, 10)
+    PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(450, 0, 0.5, 0, 0, 0.4, 0.0, 2, 80, 80)
+    shoot_and_pullback()
+
+def bag_4():
+    global level4, claw_closed, diff_in_motion, my_event, shoot_pullback, intake, myVariable, Drive_Error, Drive_Speed, Drive_error_Buildup, Turn_error, Turn_error_speed, Turn_error_buildup, drive_eror_tolerence, turn_eror_tolerence, current_position, spins, prev_degree, Integral_limit, screen_precision, console_precision
+    pass
+
+def bag_2_new():
+    global level4, claw_closed, diff_in_motion, my_event, shoot_pullback, intake, myVariable, Drive_Error, Drive_Speed, Drive_error_Buildup, Turn_error, Turn_error_speed, Turn_error_buildup, drive_eror_tolerence, turn_eror_tolerence, current_position, spins, prev_degree, Integral_limit, screen_precision, console_precision
+    PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(-450, 10, 0.5, 0, 0, 0.4, 0.0, 2, 60, 60)
+    intake.broadcast()
+    PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(450, -20, 0.5, 0, 0, 0.4, 0.0, 2, 70, 70)
+    wait(0.3, SECONDS)
+    shoot_and_pullback()
+
+def intake_callback_0():
+    global level4, claw_closed, diff_in_motion, my_event, shoot_pullback, intake, myVariable, Drive_Error, Drive_Speed, Drive_error_Buildup, Turn_error, Turn_error_speed, Turn_error_buildup, drive_eror_tolerence, turn_eror_tolerence, current_position, spins, prev_degree, Integral_limit, screen_precision, console_precision
+    Intake()
+
+def when_started1():
+    global level4, claw_closed, diff_in_motion, my_event, shoot_pullback, intake, myVariable, Drive_Error, Drive_Speed, Drive_error_Buildup, Turn_error, Turn_error_speed, Turn_error_buildup, drive_eror_tolerence, turn_eror_tolerence, current_position, spins, prev_degree, Integral_limit, screen_precision, console_precision
+    start()
+    start_position()
+    pneumatic_10.extend(CYLINDER2)
+    #PID_Turn_Target_Timeout_Kp_Turn_Ki_Turn_Kd_Turn_Int_limit(-27, 1.5, 0.5, 0.02, 0, 0)
+    #PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(240, 0, 0.5, 0, 0, 0.4, 0.0, 2, 30, 30)
+    bag_L4_1()
+    #bag_L4_2()
+    bag_L4_3()
+    bag_L4_2()
+    #rememeber to return back starting point
+    #PID_Drive_and_Turn_Distance_Angle_Kp_Drive_Ki_Drive_Kd_Drive_Kp_TurnDrive_Ki_Turn_Drive_Timeout_Max_L_Speed_Max_R_Speed(-260, -25, 0.5, 0, 0, 0.4, 0.0, 2, 30, 30)
+
+#def intake_vertical_callback_0():
+#    global level4, claw_closed, diff_in_motion, my_event, shoot_pullback, intake, myVariable, Drive_Error, Drive_Speed, Drive_error_Buildup, Turn_error, Turn_error_speed, Turn_error_buildup, drive_eror_tolerence, turn_eror_tolerence, current_position, spins, prev_degree, Integral_limit, screen_precision, console_precision
+#    Intake()
+
+def when_started2():
+    global level4, claw_closed, diff_in_motion, my_event, shoot_pullback, intake, myVariable, Drive_Error, Drive_Speed, Drive_error_Buildup, Turn_error, Turn_error_speed, Turn_error_buildup, drive_eror_tolerence, turn_eror_tolerence, current_position, spins, prev_degree, Integral_limit, screen_precision, console_precision
+    while True:
+        brain.screen.clear_screen()
+        brain.screen.set_cursor(1, 1)
+        brain.screen.print(brain_inertial.rotation(), precision=screen_precision)
+        brain.screen.set_cursor(2, 1)
+        brain.screen.print(str("L_D: ") + str(left_drive.position(DEGREES)))
+        brain.screen.set_cursor(3, 1)
+        brain.screen.print(str("R_D: ") + str(right_drive.position(DEGREES)))
+        brain.screen.next_row()
+        brain.screen.print("DEBUG CONSOLE____")
+        wait(20, MSEC)
+
+# system event handlers
+intake(intake_callback_0)
+#intake_vertical(intake_vertical_callback_0)
+# add 15ms delay to make sure events are registered correctly.
+wait(15, MSEC)
+
+ws2 = Thread( when_started2 )
+when_started1()
+
