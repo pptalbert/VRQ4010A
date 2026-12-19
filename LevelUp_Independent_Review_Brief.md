@@ -45,6 +45,7 @@ Initial physical testing was planned for **December 8, 2026**, with a target of 
 | `CatapultAuton.iqblocks` | Original autonomous route and numerical route parameters. Compare versions rather than assuming they are identical. |
 | `A1.1.iqblocks` | Manual program containing the robot’s hardware configuration and working mechanism actions. Establish which revision was used to generate the autonomous project. | `LevelUp_Autonomous_FieldTest_v1.iqblocks` | Generated autonomous testing program to audit. |
 | `LevelUp_Field_Test_Guide.md` | English testing guide and description of implementation choices. |
+| `LevelUp_Field_Test_Guide_zh.md` | Chinese translation; verify technical equivalence with the English guide. |
 | `A1.1-annotated.md`, if supplied | Explanatory aid for the manual program; the actual program remains authoritative. |
 
 Official references cited by the guide:
